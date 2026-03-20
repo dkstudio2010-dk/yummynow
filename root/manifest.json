@@ -1,0 +1,24 @@
+{
+  "name": "YumiNow · 지금맛집",
+  "short_name": "YumiNow",
+  "description": "현재 위치 기반 주변 맛집 탐색",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#e5391c",
+  "icons": [
+    {
+      "src": "iconwp.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconwp.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

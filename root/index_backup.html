@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YumiNow · 지금맛집</title>
+<!-- PWA / 아이폰 홈화면 아이콘 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="YumiNow">
+<link rel="apple-touch-icon" href="iconwp.png">
+<link rel="icon" href="iconwp.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e5391c">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Nunito:wght@800&display=swap');
+
+:root {
+  --bg: #ffffff;
+  --surface: #f7f7f9;
+  --surface2: #eeeff3;
+  --surface3: rgba(0,0,0,0.05);
+  --border: #e0e0e8;
+  --border2: #d0d0da;
+  --accent: #e63c1e;
+  --accent-glow: rgba(230,60,30,0.10);
+  --text: #111118;
+  --text-muted: #555560;
+  --text-dim: #888898;
+  --green: #1a9e4a;
+  --r: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex; flex-direction: column;
+  font-size: 13px;
+}
+
+/* ── TOPBAR ── */
+#topbar {
+  flex-shrink: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+#search-wrap { flex: 1; min-width: 0; position: relative; }
+#search-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: inherit; font-size: 13px;
+  padding: 7px 28px 7px 10px;
+  outline: none; transition: border-color .2s;
+}
+#search-input::placeholder { color: var(--text-dim); }
+#search-input:focus { border-color: var(--accent); }
+#search-clear {
+  position: absolute; right: 7px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none;
+  color: var(--text-muted); cursor: pointer;
+  font-size: 14px; display: none; padding: 2px;
+}
+#search-clear.show { display: block; }
+
+/* 정렬 드롭다운 — 검색창과 높이 동일 */
+#sort-select {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  color: var(--text); font-family: inherit; font-size: 12px;
+  padding: 0 4px;
+  height: 36px; line-height: 36px;
+  outline: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  text-align: center;
+  text-align-last: center;
+  -webkit-text-align-last: center;
+  flex-shrink: 0;
+  width: 58px;
+}
+#sort-select:focus { border-color: var(--accent); }
+
+#gps-btn {
+  background: none; border: none; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  transition: opacity .2s, transform .1s;
+}
+#gps-btn:active { transform: scale(.95); opacity: .75; }
+#gps-btn.loading { opacity: .5; pointer-events: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#gps-btn.loading img { animation: spin .8s linear infinite; }
+#gps-btn img { height: 36px; width: auto; display: block; }
+
+/* ── FILTER STRIP ── */
+#filter-strip {
+  flex-shrink: 0; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 5px 10px; display: flex;
+  gap: 6px; align-items: center; flex-wrap: nowrap;
+  min-height: 32px; overflow: hidden;
+}
+#filter-chips { display: flex; gap: 6px; align-items: center; flex: 1; flex-wrap: nowrap; overflow: hidden; }
+.filter-chip {
+  background: var(--accent-glow); border: 1px solid var(--accent);
+  color: var(--accent); border-radius: 20px; padding: 2px 8px;
+  font-size: 11px; display: flex; align-items: center; gap: 4px;
+  cursor: pointer; flex-shrink: 0; white-space: nowrap;
+  transition: background .12s;
+}
+.filter-chip:hover { background: rgba(230,60,30,.18); }
+.filter-chip .chip-x { font-size: 10px; opacity: .7; }
+
+#count-info {
+  font-size: 13px; color: var(--text); font-weight: 700;
+  white-space: nowrap; flex-shrink: 0;
+}
+#bg-badge {
+  font-size: 12px; color: var(--accent); font-weight: 700;
+  white-space: nowrap; flex-shrink: 0;
+  display: flex; align-items: center; gap: 4px;
+}
+.mini-spin {
+  display: inline-block; width: 9px; height: 9px;
+  border: 1.5px solid #f0d0cc; border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+
+/* ── HEADER ROW ── */
+#header-row {
+  flex-shrink: 0; background: var(--surface);
+  border-bottom: 2px solid var(--border2);
+  display: grid;
+  grid-template-columns: 26px 34px 1fr 44px 46px 42px;
+  align-items: center; padding: 0 6px 0 4px; height: 34px;
+  position: relative; z-index: 100;
+}
+.hcell {
+  font-size: 12px; font-weight: 700; color: var(--text);
+  white-space: nowrap; overflow: hidden; user-select: none;
+}
+.hcell.filterable {
+  cursor: pointer;
+  padding: 4px 2px; border-radius: 4px;
+  transition: background .12s;
+  display: flex; align-items: center; gap: 2px;
+}
+.hcell.filterable:hover { background: var(--surface2); }
+.hcell .arr { font-size: 8px; opacity: .5; }
+.hcell.has-filter { color: var(--accent); }
+.hcell.has-filter .arr { opacity: 1; }
+
+/* ── DROPDOWNS ── */
+.dp-panel {
+  position: fixed; background: var(--bg);
+  border: 1px solid var(--border2); border-radius: var(--r);
+  box-shadow: 0 8px 28px rgba(0,0,0,.15);
+  z-index: 999; min-width: 120px; overflow: hidden; display: none;
+}
+.dp-panel.open { display: block; }
+.dp-item {
+  padding: 10px 16px; cursor: pointer;
+  font-size: 13px; transition: background .1s; white-space: nowrap;
+  color: var(--text);
+}
+.dp-item:hover { background: var(--surface2); }
+.dp-item.sel { color: var(--accent); font-weight: 700; }
+
+#dp-backdrop { position: fixed; inset: 0; z-index: 998; display: none; }
+#dp-backdrop.open { display: block; }
+
+/* ── LIST ── */
+#list-wrap {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #d9d9d9;
+}
+#list-wrap::-webkit-scrollbar { width: 3px; }
+#list-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.rest-row {
+  display: grid;
+  grid-template-columns: 26px 34px 1fr 44px 46px 42px;
+  align-items: center; padding: 0 6px 0 4px; height: 44px;
+  border-bottom: 1px solid var(--border);
+  transition: background .1s;
+}
+.rest-row:hover { background: var(--surface2); }
+.rcell { overflow: hidden; white-space: nowrap; }
+
+.rcell-rank {
+  text-align: center; font-size: 13px;
+  color: var(--text-muted); font-weight: 700;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.rcell-cat {
+  font-size: 11px; color: var(--text-muted);
+  text-align: center;
+  background: var(--surface3);
+  border-radius: 4px; padding: 2px 1px;
+}
+.rcell-name {
+  padding: 0 6px; display: flex;
+  align-items: center; min-width: 0;
+}
+.name-text {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; font-weight: 700; color: var(--text);
+  flex: 1; min-width: 0;
+}
+a.name-text { text-decoration: none; transition: color .12s; }
+a.name-text:hover { color: var(--accent); }
+
+.rcell-rating {
+  text-align: center;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px; cursor: pointer; font-weight: 700;
+  color: var(--accent); transition: opacity .12s;
+}
+.rcell-rating:hover { opacity: .7; }
+.rcell-reviews {
+  text-align: center; font-size: 13px;
+  color: var(--green); font-weight: 700;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.rcell-dist {
+  text-align: right; font-size: 13px;
+  color: var(--text); font-weight: 700;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+
+/* ── STATUS ── */
+#status {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  padding: 0; overflow: hidden;
+}
+#status .s-icon { font-size: 40px; opacity: .35; }
+#status .s-title { font-size: 15px; font-weight: 600; color: var(--text); }
+#status .s-sub { font-size: 12px; color: var(--text-dim); line-height: 1.8; }
+
+/* ── ERROR ── */
+#error-box {
+  display: none; margin: 16px; padding: 14px 16px;
+  background: rgba(230,60,30,0.07); border: 1px solid rgba(230,60,30,.3);
+  border-radius: var(--r); font-size: 12px; line-height: 1.8; color: var(--text-muted);
+}
+#error-box.show { display: block; }
+#error-box b { color: var(--accent); }
+
+/* ── LOADING ── */
+#loading-overlay {
+  position: fixed; inset: 0; background: rgba(255,255,255,.82);
+  z-index: 500; display: none;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 14px;
+}
+#loading-overlay.show { display: flex; }
+.loader-ring {
+  width: 38px; height: 38px;
+  border: 3px solid var(--border2); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+#loading-overlay span { font-size: 13px; color: var(--text-muted); }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: #111118; color: #fff;
+  padding: 9px 18px; border-radius: 20px;
+  font-size: 12px; opacity: 0;
+  transition: opacity .25s, transform .25s;
+  z-index: 9999; white-space: nowrap; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="loading-overlay">
+  <div class="loader-ring"></div>
+  <span id="loading-text">위치 확인 중...</span>
+</div>
+<div id="toast"></div>
+<div id="dp-backdrop"></div>
+
+<div class="dp-panel" id="dp-cat"></div>
+<div class="dp-panel" id="dp-rating"></div>
+<div class="dp-panel" id="dp-reviews"></div>
+<div class="dp-panel" id="dp-dist"></div>
+
+<!-- TOPBAR: 검색창 | 정렬 | GPS -->
+<div id="topbar">
+  <div id="search-wrap">
+    <input type="text" id="search-input"
+      placeholder="🔍 식당 검색" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button id="search-clear" aria-label="검색어 지우기">✕</button>
+  </div>
+  <select id="sort-select" title="정렬 기준">
+    <option value="popularity">인기순</option>
+    <option value="rating">별점순</option>
+    <option value="name">이름순</option>
+    <option value="category">분류순</option>
+    <option value="distance">거리순</option>
+    <option value="reviews">리뷰순</option>
+  </select>
+  <button id="gps-btn" title="현재 위치로 검색 / 텍스트 있으면 검색">
+    <img src="yuminow.png" alt="YumiNow">
+  </button>
+</div>
+
+<!-- FILTER STRIP -->
+<div id="filter-strip">
+  <div id="filter-chips"></div>
+  <span id="bg-badge"></span>
+  <span id="count-info"></span>
+</div>
+
+<!-- HEADER ROW -->
+<div id="header-row">
+  <div class="hcell" style="text-align:center">인기</div>
+  <div class="hcell filterable" id="hcell-cat">분류<span class="arr">▾</span></div>
+  <div class="hcell" style="padding-left:6px">식당명</div>
+  <div class="hcell filterable" id="hcell-rating" style="justify-content:center;text-align:center">별점<span class="arr">▾</span></div>
+  <div class="hcell filterable" id="hcell-reviews" style="justify-content:center;text-align:center">리뷰<span class="arr">▾</span></div>
+  <div class="hcell filterable" id="hcell-dist" style="justify-content:flex-end;text-align:right">거리<span class="arr">▾</span></div>
+</div>
+
+<!-- LIST -->
+<div id="list-wrap">
+  <div id="status">
+    <img src="bg.png" alt="YumiNow 지금맛집" style="width:100%; max-width:100%; display:block;">
+  </div>
+  <div id="error-box"></div>
+  <div id="list-body"></div>
+</div>
+
+<script>
+const API_KEY = 'AIzaSyDyh46ummlXwK3aidyEe94Gc9MTAXbH_rs';
+
+const CFG = {
+  stn: 200,
+  defaultDst: 500,
+  pageDelay: 750,
+};
+
+const S = {
+  rawList: [],
+  sortBy: 'popularity',
+  sortDir: 'asc',
+  fCat: 'ALL',
+  fRating: null,
+  fReviews: null,
+  fDist: CFG.defaultDst,
+  curLat: null,
+  curLng: null,
+  searchMode: false,
+  fetchRadius: CFG.defaultDst,
+  bgAbort: false,
+  bgRunning: false,
+};
+
+const $id = id => document.getElementById(id);
+const listBody  = $id('list-body');
+const statusEl  = $id('status');
+const errorBox  = $id('error-box');
+const countInfo = $id('count-info');
+const bgBadge   = $id('bg-badge');
+
+/* ── UTILS ── */
+let toastTimer;
+function showToast(msg, dur = 2400) {
+  const t = $id('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), dur);
+}
+function showLoading(show, msg = '불러오는 중...') {
+  $id('loading-text').textContent = msg;
+  $id('loading-overlay').classList.toggle('show', show);
+}
+function showError(html) {
+  errorBox.innerHTML = html; errorBox.classList.add('show');
+  statusEl.style.display = 'none';
+}
+function hideError() { errorBox.classList.remove('show'); }
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2
+          + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function fmtDist(m) {
+  if (m === null || m === undefined) return '-';
+  if (m < 1000) return Math.round(m) + '';
+  return (m/1000).toFixed(1).replace(/\.0$/,'') + 'k';
+}
+function fmtReview(n) {
+  if (!n && n !== 0) return '-';
+  if (n >= 10000) return (n/10000).toFixed(1).replace(/\.0$/,'') + 'w';
+  if (n >= 1000)  return (n/1000).toFixed(1).replace(/\.0$/,'') + 'k';
+  return '' + n;
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ── CATEGORY ── */
+const CAT_MAP = {
+  korean_restaurant:'한식', chinese_restaurant:'중식', japanese_restaurant:'일식',
+  american_restaurant:'양식', italian_restaurant:'이탈리안', mexican_restaurant:'멕시칸',
+  thai_restaurant:'태국', vietnamese_restaurant:'베트남', indian_restaurant:'인도',
+  french_restaurant:'프랑스', seafood_restaurant:'해산물', steak_house:'스테이크',
+  barbecue_restaurant:'바비큐', sushi_restaurant:'스시', ramen_restaurant:'라멘',
+  pizza_restaurant:'피자', burger_restaurant:'버거', sandwich_shop:'샌드위치',
+  cafe:'카페', bakery:'베이커리', fast_food_restaurant:'패스트푸드',
+  noodle_restaurant:'국수', chicken_restaurant:'치킨', soup_restaurant:'국밥',
+  restaurant:'음식점', food:'음식점',
+};
+function mapCat(types) {
+  if (!types || !types.length) return '기타';
+  for (const t of types) if (CAT_MAP[t]) return CAT_MAP[t];
+  return '기타';
+}
+function catShort(s) { return (s||'').slice(0,2); }
+
+/* ── PLACES API ── */
+const FIELD_MASK = [
+  'places.id','places.displayName','places.location',
+  'places.rating','places.userRatingCount',
+  'places.types','places.nationalPhoneNumber','places.internationalPhoneNumber'
+].join(',');
+
+async function apiNearby(lat, lng, radius, pageToken = null) {
+  const body = {
+    includedTypes: ['restaurant'],
+    maxResultCount: 20,
+    locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius } },
+    languageCode: 'ko',
+  };
+  if (pageToken) body.pageToken = pageToken;
+  else body.rankPreference = 'POPULARITY';
+
+  const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': API_KEY,
+      'X-Goog-FieldMask': FIELD_MASK,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Nearby ${res.status}: ${(await res.text()).slice(0,300)}`);
+  const d = await res.json();
+  return { places: d.places || [], nextPageToken: d.nextPageToken || null };
+}
+
+async function apiTextSearch(query) {
+  const body = { textQuery: query, languageCode: 'ko', maxResultCount: 20 };
+  if (S.curLat !== null)
+    body.locationBias = { circle: { center: { latitude: S.curLat, longitude: S.curLng }, radius: 5000 } };
+
+  const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': API_KEY,
+      'X-Goog-FieldMask': FIELD_MASK,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`TextSearch ${res.status}: ${(await res.text()).slice(0,300)}`);
+  const d = await res.json();
+  return d.places || [];
+}
+
+/* ── PARSE ── */
+function parsePlaces(places, baseLat, baseLng) {
+  return places.map(p => ({
+    id:       p.id || '',
+    name:     p.displayName?.text || '(이름 없음)',
+    lat:      p.location?.latitude ?? null,
+    lng:      p.location?.longitude ?? null,
+    rating:   p.rating ?? null,
+    reviews:  p.userRatingCount ?? 0,
+    types:    p.types || [],
+    category: mapCat(p.types),
+    phone:    p.nationalPhoneNumber || p.internationalPhoneNumber || null,
+    distance: (baseLat !== null && p.location)
+      ? haversine(baseLat, baseLng, p.location.latitude, p.location.longitude)
+      : null,
+    popularityRank: null,
+  }));
+}
+function assignRanks(list) {
+  list.forEach((item, i) => { if (item.popularityRank === null) item.popularityRank = i + 1; });
+}
+function mergeNew(newItems) {
+  const ids = new Set(S.rawList.map(r => r.id));
+  const fresh = newItems.filter(r => r.id && !ids.has(r.id));
+  if (fresh.length) { S.rawList.push(...fresh); assignRanks(S.rawList); }
+  return fresh.length;
+}
+
+/* ── BADGE ── */
+function updateBadge(done = false) {
+  if (!done && S.bgRunning) {
+    bgBadge.innerHTML = `<span class="mini-spin"></span>${S.rawList.length}개 수집중`;
+    countInfo.textContent = '';
+  } else {
+    bgBadge.innerHTML = '';
+    countInfo.textContent = S.rawList.length ? `총 ${S.rawList.length}개` : '';
+  }
+}
+
+/* ── BACKGROUND FETCH ── */
+async function bgFetch(lat, lng, radius, firstToken) {
+  S.bgRunning = true;
+
+  // 1) pageToken 연속 수집
+  let token = firstToken; let rounds = 0;
+  while (token && !S.bgAbort && S.rawList.length < CFG.stn && rounds < 15) {
+    await sleep(CFG.pageDelay); if (S.bgAbort) break;
+    try {
+      const r = await apiNearby(lat, lng, radius, token);
+      if (mergeNew(parsePlaces(r.places, lat, lng))) { applyAndRender(); updateBadge(); }
+      token = r.nextPageToken || null;
+    } catch(e) { console.warn('[BG-token]', e.message); break; }
+    rounds++;
+  }
+
+  // 2) 오프셋 방식
+  if (S.rawList.length < CFG.stn && !S.bgAbort) {
+    const step = Math.max((radius * 0.4) / 111320, 0.0015);
+    const offsets = [
+      [step,0],[-step,0],[0,step],[0,-step],
+      [step,step],[step,-step],[-step,step],[-step,-step],
+      [step*1.8,0],[-step*1.8,0],[0,step*1.8],[0,-step*1.8],
+    ];
+    for (const [dlat,dlng] of offsets) {
+      if (S.bgAbort || S.rawList.length >= CFG.stn) break;
+      await sleep(650); if (S.bgAbort) break;
+      try {
+        const r = await apiNearby(lat+dlat, lng+dlng, radius, null);
+        const items = parsePlaces(r.places, lat, lng)
+          .filter(p => p.distance === null || p.distance <= radius);
+        if (mergeNew(items)) { applyAndRender(); updateBadge(); }
+      } catch(e) { console.warn('[BG-offset]', e.message); }
+    }
+  }
+
+  S.bgRunning = false;
+  updateBadge(true);
+}
+
+/* ── FETCH NEARBY ── */
+async function fetchNearby() {
+  if (!navigator.geolocation) { showError('<b>오류:</b> GPS 미지원 브라우저입니다.'); return; }
+  S.bgAbort = true;
+  $id('gps-btn').classList.add('loading');
+  showLoading(true, '위치 확인 중...');
+  hideError();
+  $id('list-wrap').style.background = '#ffffff';
+
+  navigator.geolocation.getCurrentPosition(
+    async pos => {
+      S.curLat = pos.coords.latitude;
+      S.curLng = pos.coords.longitude;
+      S.searchMode = false;
+      S.rawList = [];
+      S.fetchRadius = S.fDist || CFG.defaultDst;
+      $id('search-input').value = '';
+      $id('search-clear').classList.remove('show');
+      updateBadge();
+
+      showLoading(true, '맛집 불러오는 중...');
+      try {
+        const first = await apiNearby(S.curLat, S.curLng, S.fetchRadius, null);
+        if (!first.places.length) {
+          showError('<b>주변에 식당이 없습니다.</b><br>거리 필터를 늘려보세요.');
+          showLoading(false); $id('gps-btn').classList.remove('loading'); return;
+        }
+        S.rawList = parsePlaces(first.places, S.curLat, S.curLng);
+        assignRanks(S.rawList);
+        applyAndRender();
+        showLoading(false); $id('gps-btn').classList.remove('loading'); updateBadge();
+        if (S.rawList.length < CFG.stn) {
+          S.bgAbort = false;
+          bgFetch(S.curLat, S.curLng, S.fetchRadius, first.nextPageToken || null);
+        }
+      } catch(e) {
+        showLoading(false); $id('gps-btn').classList.remove('loading');
+        showError(`<b>API 오류:</b> ${esc(e.message)}`);
+      }
+    },
+    err => {
+      showLoading(false); $id('gps-btn').classList.remove('loading');
+      const msgs = {1:'위치 권한이 거부되었습니다.',2:'위치를 확인할 수 없습니다.',3:'위치 확인 시간 초과.'};
+      showError(`<b>GPS 오류 (${err.code}):</b> ${msgs[err.code]||err.message}`);
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+  );
+}
+
+/* ── TEXT SEARCH ── */
+async function doSearch(query) {
+  if (!query.trim()) return;
+  S.bgAbort = true; S.rawList = []; S.searchMode = true;
+  hideError(); showLoading(true, `"${query}" 검색 중...`);
+  $id('list-wrap').style.background = '#ffffff';
+  try {
+    const places = await apiTextSearch(query);
+    S.rawList = parsePlaces(places, S.curLat, S.curLng);
+    assignRanks(S.rawList);
+    applyAndRender();
+    if (!S.rawList.length) showToast('검색 결과가 없습니다');
+    else showToast(`${S.rawList.length}개 검색됨`);
+  } catch(e) { showError(`<b>검색 오류:</b> ${esc(e.message)}`); }
+  showLoading(false);
+}
+
+/* ── FILTER + SORT ── */
+function applyAndRender() {
+  let list = [...S.rawList];
+  if (S.fCat !== 'ALL')    list = list.filter(r => r.category === S.fCat);
+  if (S.fRating !== null)  list = list.filter(r => r.rating !== null && r.rating >= S.fRating);
+  if (S.fReviews !== null) list = list.filter(r => r.reviews >= S.fReviews);
+  if (S.fDist !== null)    list = list.filter(r => r.distance === null || r.distance <= S.fDist);
+
+  list.sort((a, b) => {
+    let va, vb;
+    switch(S.sortBy) {
+      case 'popularity': va=a.popularityRank||9999; vb=b.popularityRank||9999; break;
+      case 'rating':     va=a.rating||0;            vb=b.rating||0;            break;
+      case 'name':       va=a.name||'';             vb=b.name||'';             break;
+      case 'category':   va=a.category||'';         vb=b.category||'';         break;
+      case 'distance':   va=a.distance??99999;       vb=b.distance??99999;      break;
+      case 'reviews':    va=a.reviews||0;            vb=b.reviews||0;           break;
+      default:           va=a.popularityRank||9999; vb=b.popularityRank||9999;
+    }
+    if (typeof va==='string')
+      return S.sortDir==='asc' ? va.localeCompare(vb,'ko') : vb.localeCompare(va,'ko');
+    return S.sortDir==='asc' ? va-vb : vb-va;
+  });
+
+  renderList(list);
+  renderChips();
+  syncHeader();
+}
+
+/* ── RENDER LIST ── */
+function renderList(list) {
+  if (!list.length) {
+    if (S.rawList.length > 0) {
+      statusEl.innerHTML = `
+        <div class="s-icon">🔍</div>
+        <div class="s-title">조건에 맞는 식당이 없습니다</div>
+        <div class="s-sub">필터를 조정하거나 거리를 늘려보세요</div>`;
+    }
+    statusEl.style.display = 'flex';
+    listBody.innerHTML = ''; countInfo.textContent = ''; return;
+  }
+  statusEl.style.display = 'none';
+  if (!S.bgRunning) {
+    countInfo.textContent = `총 ${S.rawList.length}개`;
+  }
+
+  const frag = document.createDocumentFragment();
+  list.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'rest-row';
+    const rv = r.rating ? r.rating.toFixed(1) : '-';
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query_place_id=${encodeURIComponent(r.id)}&query=${encodeURIComponent(r.name)}`;
+    const phoneStr = r.phone ? r.phone.replace(/[\s\-()]/g,'') : '';
+
+    row.innerHTML =
+      `<div class="rcell rcell-rank">${r.popularityRank}</div>` +
+      `<div class="rcell rcell-cat" title="${esc(r.category)}">${catShort(r.category)}</div>` +
+      `<div class="rcell rcell-name">` +
+        (r.phone
+          ? `<a class="name-text" href="tel:${esc(phoneStr)}" title="${esc(r.name)} ☎ ${esc(r.phone)}">${esc(r.name)}</a>`
+          : `<span class="name-text" title="${esc(r.name)}">${esc(r.name)}</span>`) +
+      `</div>` +
+      `<div class="rcell rcell-rating" title="구글맵에서 보기">${rv}</div>` +
+      `<div class="rcell rcell-reviews">${fmtReview(r.reviews)}</div>` +
+      `<div class="rcell rcell-dist">${fmtDist(r.distance)}</div>`;
+
+    row.querySelector('.rcell-rating')
+      .addEventListener('click', () => window.open(mapsUrl, '_blank'));
+    frag.appendChild(row);
+  });
+  listBody.innerHTML = ''; listBody.appendChild(frag);
+}
+
+/* ── CHIPS ── */
+function renderChips() {
+  const chipsEl = $id('filter-chips');
+  chipsEl.innerHTML = '';
+  function addChip(label, onRemove) {
+    const c = document.createElement('div');
+    c.className = 'filter-chip';
+    c.innerHTML = `${esc(label)}<span class="chip-x">✕</span>`;
+    c.addEventListener('click', onRemove);
+    chipsEl.appendChild(c);
+  }
+  if (S.fCat !== 'ALL')    addChip(`분류: ${S.fCat}`, () => { S.fCat='ALL'; applyAndRender(); });
+  if (S.fRating !== null)  addChip(`별점 ${S.fRating}↑`, () => { S.fRating=null; applyAndRender(); });
+  if (S.fReviews !== null) addChip(`리뷰 ${S.fReviews}+`, () => { S.fReviews=null; applyAndRender(); });
+  if (S.fDist !== null) {
+    const lbl = S.fDist < 1000 ? `${S.fDist}m` : `${S.fDist/1000}km`;
+    addChip(`거리 ${lbl}이내`, () => { S.fDist=null; applyAndRender(); });
+  }
+}
+function syncHeader() {
+  $id('hcell-cat').classList.toggle('has-filter', S.fCat !== 'ALL');
+  $id('hcell-rating').classList.toggle('has-filter', S.fRating !== null);
+  $id('hcell-reviews').classList.toggle('has-filter', S.fReviews !== null);
+  $id('hcell-dist').classList.toggle('has-filter', S.fDist !== null);
+}
+
+/* ── DROPDOWN ── */
+let activeDP = null;
+function openDP(panelId, anchorEl, items, selectedVal, onSelect) {
+  closeDP();
+  const panel = $id(panelId);
+  panel.innerHTML = '';
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'dp-item' + (item.value === selectedVal ? ' sel' : '');
+    div.textContent = item.label;
+    div.addEventListener('click', () => { onSelect(item.value); closeDP(); });
+    panel.appendChild(div);
+  });
+  const rect = anchorEl.getBoundingClientRect();
+  const pw = 140;
+  let left = rect.left;
+  if (left + pw > window.innerWidth - 6) left = window.innerWidth - pw - 6;
+  panel.style.top  = (rect.bottom + 4) + 'px';
+  panel.style.left = left + 'px';
+  panel.classList.add('open');
+  $id('dp-backdrop').classList.add('open');
+  activeDP = panelId;
+}
+function closeDP() {
+  if (activeDP) { $id(activeDP).classList.remove('open'); activeDP = null; }
+  $id('dp-backdrop').classList.remove('open');
+}
+$id('dp-backdrop').addEventListener('click', closeDP);
+
+$id('hcell-cat').addEventListener('click', function() {
+  const cats = [...new Set(S.rawList.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'ko'));
+  openDP('dp-cat', this,
+    [{label:'ALL',value:'ALL'}, ...cats.map(c=>({label:c,value:c}))],
+    S.fCat, val => { S.fCat=val; applyAndRender(); });
+});
+$id('hcell-rating').addEventListener('click', function() {
+  openDP('dp-rating', this, [
+    {label:'전체',value:null},{label:'3.0 이상',value:3.0},
+    {label:'3.5 이상',value:3.5},{label:'4.0 이상',value:4.0},
+    {label:'4.3 이상',value:4.3},{label:'4.5 이상',value:4.5},
+  ], S.fRating, val => { S.fRating=val; applyAndRender(); });
+});
+$id('hcell-reviews').addEventListener('click', function() {
+  openDP('dp-reviews', this, [
+    {label:'전체',value:null},{label:'100개 이상',value:100},
+    {label:'500개 이상',value:500},{label:'1000개 이상',value:1000},
+  ], S.fReviews, val => { S.fReviews=val; applyAndRender(); });
+});
+$id('hcell-dist').addEventListener('click', function() {
+  openDP('dp-dist', this, [
+    {label:'100m 이내',value:100},{label:'500m 이내',value:500},
+    {label:'1km 이내',value:1000},{label:'5km 이내',value:5000},
+  ], S.fDist, val => {
+    S.fDist = val; S.fetchRadius = val;
+    applyAndRender(); // 로컬 재정렬만. GPS 재클릭 시 새 반경으로 구글 재요청
+  });
+});
+
+/* ── SORT ── */
+$id('sort-select').addEventListener('change', () => {
+  S.sortBy = $id('sort-select').value;
+  S.sortDir = ['rating','reviews'].includes(S.sortBy) ? 'desc' : 'asc';
+  applyAndRender();
+});
+
+/* ── SEARCH INPUT ── */
+$id('search-input').addEventListener('input', function() {
+  $id('search-clear').classList.toggle('show', this.value.length > 0);
+});
+$id('search-clear').addEventListener('click', () => {
+  $id('search-input').value = '';
+  $id('search-clear').classList.remove('show');
+  $id('search-input').focus();
+});
+
+/* ── GPS / SEARCH 버튼 (YumiNow 이미지 버튼)
+   텍스트가 있으면 → 검색
+   텍스트가 없으면 → 현재위치 검색 ── */
+$id('gps-btn').addEventListener('click', () => {
+  const q = $id('search-input').value.trim();
+  if (q) doSearch(q);
+  else fetchNearby();
+});
+</script>
+</body>
+</html>
